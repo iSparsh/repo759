@@ -11,7 +11,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
-def plot_task(task, csv_path, output_dir):
+def plot_task(task, csv_path, output_dir, run_label=None):
     first_exp, last_exp = (5, 14) if task == 1 else (10, 29)
     sizes = [2**e for e in range(first_exp, last_exp + 1)]
     measurements = {}
@@ -46,7 +46,10 @@ def plot_task(task, csv_path, output_dir):
     ax.tick_params(axis="x", labelsize=8)
     ax.set_xlabel("Matrix width, n" if task == 1 else "Image length, n")
     ax.set_ylabel("Kernel execution time (ms)")
-    ax.set_title("Task 1: Matrix multiplication" if task == 1 else "Task 2: 1D stencil (R = 128)")
+    title = "Task 1: Matrix multiplication" if task == 1 else "Task 2: 1D stencil (R = 128)"
+    if run_label:
+        title += f" — {run_label}"
+    ax.set_title(title)
     ax.grid(True, which="major", color="#d7dde5", linewidth=0.7)
     ax.set_axisbelow(True)
     ax.legend(frameon=False)
@@ -61,10 +64,11 @@ def main():
     parser.add_argument("task1_csv", type=Path)
     parser.add_argument("task2_csv", type=Path)
     parser.add_argument("--output-dir", type=Path, default=Path("Artifacts/hw06"))
+    parser.add_argument("--run-label", help="Optional label to add to plot titles")
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    plot_task(1, args.task1_csv, args.output_dir)
-    plot_task(2, args.task2_csv, args.output_dir)
+    plot_task(1, args.task1_csv, args.output_dir, args.run_label)
+    plot_task(2, args.task2_csv, args.output_dir, args.run_label)
 
 
 if __name__ == "__main__":

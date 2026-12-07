@@ -85,16 +85,60 @@ def plot_block_dim_sweep(csv_path, output_dir):
     print(f"Wrote {output}")
 
 
+def plot_task2(csv_path, output_dir):
+    exponents = range(10, 31)
+    sizes = [2**e for e in exponents]
+    times = {}
+    with csv_path.open(newline="") as source:
+        for row in csv.DictReader(source):
+            key = (int(row["threads_per_block"]), int(row["N"]))
+            time_ms = float(row["time_ms"])
+            if not math.isfinite(time_ms) or time_ms <= 0:
+                raise ValueError(f"Invalid time for {key}: {time_ms}")
+            if key in times:
+                raise ValueError(f"Duplicate measurement for {key}")
+            times[key] = time_ms
+    thread_counts = sorted({key[0] for key in times}, reverse=True)
+
+    fig, ax = plt.subplots(figsize=(10, 6), layout="constrained")
+    for threads, color, marker in zip(thread_counts, ("#2563a6", "#d97706"), ("o", "s")):
+        missing = [n for n in sizes if (threads, n) not in times]
+        if missing:
+            raise ValueError(f"Missing threads={threads}: N={missing}")
+        ax.plot(sizes, [times[(threads, n)] for n in sizes],
+                label=f"{threads} threads per block", color=color,
+                marker=marker, markersize=4, linewidth=1.8)
+
+    ax.set_xscale("log", base=2)
+    ax.set_yscale("log")
+    ax.set_xticks(sizes, labels=[rf"$2^{{{e}}}$" for e in exponents])
+    ax.tick_params(axis="x", labelsize=8)
+    ax.set_xlabel("Array length, N")
+    ax.set_ylabel("Reduction time (ms)")
+    ax.set_title("Task 2: Parallel reduction (first add during load)")
+    ax.grid(True, which="major", color="#d7dde5", linewidth=0.7)
+    ax.set_axisbelow(True)
+    ax.legend(frameon=False)
+    output = output_dir / "task2.pdf"
+    fig.savefig(output)
+    plt.close(fig)
+    print(f"Wrote {output}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("task1_csv", type=Path)
-    parser.add_argument("blockdim_csv", type=Path, nargs="?")
+    parser.add_argument("--task1", type=Path, help="CSV from hw07_task1.sh")
+    parser.add_argument("--blockdim", type=Path, help="CSV from hw07_task1_blockdim.sh")
+    parser.add_argument("--task2", type=Path, help="CSV from hw07_task2.sh")
     parser.add_argument("--output-dir", type=Path, default=Path("Artifacts/hw07"))
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    plot_n_sweep(args.task1_csv, args.output_dir)
-    if args.blockdim_csv:
-        plot_block_dim_sweep(args.blockdim_csv, args.output_dir)
+    if args.task1:
+        plot_n_sweep(args.task1, args.output_dir)
+    if args.blockdim:
+        plot_block_dim_sweep(args.blockdim, args.output_dir)
+    if args.task2:
+        plot_task2(args.task2, args.output_dir)
 
 
 if __name__ == "__main__":

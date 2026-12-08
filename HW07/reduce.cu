@@ -17,9 +17,15 @@ __global__ void reduce_kernel(float *g_idata, float *g_odata, unsigned int n) {
   sdata[tid] = sum;
   __syncthreads();
 
-  // sequential addressing: halve the number of active threads each step
-  for (unsigned int s = blockDim.x / 2; s > 0; s >>= 1) {
-    if (tid < s) {
+  // sequential addressing: halve the number of active threads each step.
+  // start from the largest power of 2 below blockDim.x so that block sizes
+  // that are not a power of 2 (e.g. 1000) don't drop any partial sums
+  unsigned int s = 1;
+  while (s * 2 < blockDim.x) {
+    s *= 2;
+  }
+  for (; s > 0; s >>= 1) {
+    if (tid < s && tid + s < blockDim.x) {
       sdata[tid] += sdata[tid + s];
     }
     __syncthreads();

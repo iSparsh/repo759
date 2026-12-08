@@ -90,19 +90,24 @@ def plot_block_dim_sweep(csv_path, output_dir):
     print(f"Wrote {output}")
 
 
-def plot_task2(csv_path, output_dir):
+def plot_task2(csv_paths, output_dir):
     exponents = range(10, 31)
     sizes = [2**e for e in exponents]
-    times = {}
-    with csv_path.open(newline="") as source:
-        for row in csv.DictReader(source):
-            key = (int(row["threads_per_block"]), int(row["N"]))
-            time_ms = float(row["time_ms"])
-            if not math.isfinite(time_ms) or time_ms <= 0:
-                raise ValueError(f"Invalid time for {key}: {time_ms}")
-            if key in times:
-                raise ValueError(f"Duplicate measurement for {key}")
-            times[key] = time_ms
+    # each CSV is one run of hw07_task2.sh; the plot shows the mean of the runs
+    runs = defaultdict(list)
+    for csv_path in csv_paths:
+        seen = set()
+        with csv_path.open(newline="") as source:
+            for row in csv.DictReader(source):
+                key = (int(row["threads_per_block"]), int(row["N"]))
+                time_ms = float(row["time_ms"])
+                if not math.isfinite(time_ms) or time_ms <= 0:
+                    raise ValueError(f"Invalid time for {key}: {time_ms}")
+                if key in seen:
+                    raise ValueError(f"Duplicate measurement for {key} in {csv_path}")
+                seen.add(key)
+                runs[key].append(time_ms)
+    times = {key: sum(values) / len(values) for key, values in runs.items()}
     thread_counts = sorted({key[0] for key in times}, reverse=True)
 
     fig, ax = plt.subplots(figsize=(10, 6), layout="constrained")
@@ -119,7 +124,8 @@ def plot_task2(csv_path, output_dir):
     ax.set_xticks(sizes, labels=[rf"$2^{{{e}}}$" for e in exponents])
     ax.tick_params(axis="x", labelsize=8)
     ax.set_xlabel("Array length, N")
-    ax.set_ylabel("Reduction time (ms)")
+    ax.set_ylabel(f"Reduction time (ms), mean of {len(csv_paths)} runs"
+                  if len(csv_paths) > 1 else "Reduction time (ms)")
     ax.set_title("Task 2: Parallel reduction (first add during load)")
     ax.grid(True, which="major", color="#d7dde5", linewidth=0.7)
     ax.set_axisbelow(True)
@@ -134,7 +140,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--task1", type=Path, help="CSV from hw07_task1.sh")
     parser.add_argument("--blockdim", type=Path, help="CSV from hw07_task1_blockdim.sh")
-    parser.add_argument("--task2", type=Path, help="CSV from hw07_task2.sh")
+    parser.add_argument("--task2", type=Path, nargs="+",
+                        help="CSV(s) from hw07_task2.sh; several runs are averaged")
     parser.add_argument("--output-dir", type=Path, default=Path("Artifacts/hw07"))
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)

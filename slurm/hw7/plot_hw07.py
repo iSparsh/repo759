@@ -11,7 +11,12 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-TYPES = (("int", "#2563a6"), ("float", "#d97706"), ("double", "#15803d"))
+# (data type in the CSV, function name used in the legend, color)
+TYPES = (
+    ("int", "matmul_1", "#2563a6"),
+    ("float", "matmul_2", "#d97706"),
+    ("double", "matmul_3", "#15803d"),
+)
 
 
 def read_times(csv_path):
@@ -36,12 +41,12 @@ def plot_n_sweep(csv_path, output_dir):
 
     fig, ax = plt.subplots(figsize=(10, 6), layout="constrained")
     for block_dim, style in zip(block_dims, ("-", "--", ":")):
-        for dtype, color in TYPES:
+        for dtype, name, color in TYPES:
             missing = [n for n in sizes if (block_dim, n, dtype) not in times]
             if missing:
                 raise ValueError(f"Missing {dtype}, block_dim={block_dim}: n={missing}")
             ax.plot(sizes, [times[(block_dim, n, dtype)] for n in sizes],
-                    label=f"{dtype}, block_dim = {block_dim}", color=color,
+                    label=f"{name}, block_dim = {block_dim}", color=color,
                     linestyle=style, marker="o", markersize=4, linewidth=1.8)
 
     ax.set_xscale("log", base=2)
@@ -65,11 +70,11 @@ def plot_block_dim_sweep(csv_path, output_dir):
     n = 2**14
 
     fig, ax = plt.subplots(figsize=(10, 6), layout="constrained")
-    for dtype, color in TYPES:
+    for dtype, name, color in TYPES:
         ax.plot(block_dims, [times[(b, n, dtype)] for b in block_dims],
-                label=dtype, color=color, marker="o", markersize=4, linewidth=1.8)
+                label=name, color=color, marker="o", markersize=4, linewidth=1.8)
         best = min(block_dims, key=lambda b: times[(b, n, dtype)])
-        print(f"{dtype}: best block_dim = {best} ({times[(best, n, dtype)]:.1f} ms)")
+        print(f"{name}: best block_dim = {best} ({times[(best, n, dtype)]:.1f} ms)")
 
     ax.set_yscale("log")
     ax.set_xticks(block_dims)
